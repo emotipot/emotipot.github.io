@@ -111,6 +111,11 @@
   .qmodal{position:fixed;inset:0;background:rgba(20,24,22,.6);display:none;align-items:flex-start;justify-content:center;z-index:60;overflow:auto;padding:24px 12px}
   .qmodal.on{display:flex}
   .qbox{background:#fff;border-radius:14px;padding:16px;max-width:860px;width:100%}
+  .mbox{max-width:480px;padding:22px}
+  .mhead,.mline{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .mhead b{font-size:20px}
+  .mlab{color:var(--soft);font-size:14px;margin:16px 0 6px}
+  .mbox textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;line-height:1.6;resize:none;margin-bottom:8px;box-sizing:border-box}
   .qbar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}
   .qscroll{overflow:hidden}
   .qscroll .qs{transform-origin:top left}
@@ -239,11 +244,10 @@
       <h2 data-en="Schools &amp; organizations">학교·기관 단체 주문</h2>
       <p class="lead" data-en="If ordering on the Smart Store is hard for your school or office, just email us.">스마트스토어로 주문하기 어려운 학교나 기관은 메일로 편하게 문의해 주세요.</p>
       <div class="mailrow">
-        <a class="btn fill" id="mailBtn" href="#" data-en="Write an email">메일 쓰기</a>
-        <a class="btn" id="docBtn" href="#" data-en="Request business documents">사업자등록증·통장사본 요청</a>
+        <button class="btn fill" id="mailBtn" type="button" data-en="Write an email">메일 쓰기</button>
       </div>
       <p class="addr" id="addrText"></p>
-      <p class="tip" data-en="Include your school name, quantity, date needed, contact, and whether you need a tax invoice.">메일에 학교·기관 이름, 수량, 받을 날짜, 담당자 연락처, 세금계산서 필요 여부를 적어 주시면 빨라요.</p>
+      <p class="tip" data-en="Include your school name, quantity, date needed and contact. If you need a tax invoice, business registration or bank account copy, just mention it.">메일에 학교·기관 이름, 수량, 받을 날짜, 담당자 연락처를 적어 주시면 빨라요. 세금계산서나 사업자등록증·통장사본이 필요하시면 함께 적어 주세요.</p>
     </div>
     <div class="form quote">
       <b data-en="Get a quote now">견적서 바로 받기</b>
@@ -280,6 +284,19 @@
       <button class="btn" id="qClose" type="button">닫기</button>
     </div>
     <div class="qscroll"><div class="qs" id="quoteSheet"></div></div>
+  </div>
+</div>
+<div class="qmodal" id="mModal" role="dialog" aria-modal="true" aria-label="메일 쓰기">
+  <div class="qbox mbox">
+    <div class="mhead"><b data-en="Write an email">메일 쓰기</b><button class="btn sm" id="mClose" type="button" data-en="Close">닫기</button></div>
+    <p class="mlab" data-en="To">받는 사람</p>
+    <div class="mline"><b id="mTo"></b><button class="btn sm" id="mCopyTo" type="button" data-en="Copy address">주소 복사</button></div>
+    <p class="mlab" data-en="Message">문의 내용</p>
+    <textarea id="mBody" rows="12" readonly></textarea>
+    <button class="btn sm" id="mCopyBody" type="button" data-en="Copy message">내용 복사</button>
+    <p class="mlab" data-en="Open with">바로 열기</p>
+    <div class="mailrow"><a class="btn fill sm" id="mGmail" href="#" target="_blank" rel="noopener">Gmail</a><a class="btn sm" id="mApp" href="#" data-en="Mail app">메일 앱</a></div>
+    <p class="qnote" data-en="Using another mail service? Copy the address and message above.">네이버 메일이나 업무용 메일을 쓰시면 주소와 내용을 복사해 붙여 넣어 주세요.</p>
   </div>
 </div>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
@@ -379,13 +396,13 @@ addEventListener('keydown', e => { if(e.key === 'Escape') close(); });
 
 /* 메일: 제목과 적을 내용을 미리 채워 둠 */
 let lang = 'ko';
-const mailHref = () => {
+const mailText = () => {
   const ko = lang !== 'en';
   const subject = ko ? '[마음화분 단체 주문 문의]' : '[emotipot group order]';
   const body = ko
-    ? '안녕하세요, 마음화분 단체 주문을 문의드립니다.\n\n1. 학교·기관 이름:\n2. 수량:\n3. 받고 싶은 날짜:\n4. 담당자 이름과 연락처:\n5. 세금계산서 필요 여부:\n\n감사합니다.'
-    : 'Hello, I would like to ask about a group order.\n\n1. School or organization:\n2. Quantity:\n3. Date needed:\n4. Contact name and phone:\n5. Tax invoice needed (yes/no):\n\nThank you.';
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+    ? '안녕하세요, 마음화분 단체 주문을 문의드립니다.\n\n1. 학교·기관 이름:\n2. 수량:\n3. 받고 싶은 날짜:\n4. 담당자 이름과 연락처:\n5. 필요한 서류 (세금계산서 / 사업자등록증 / 통장사본):\n\n감사합니다.'
+    : 'Hello, I would like to ask about a group order.\n\n1. School or organization:\n2. Quantity:\n3. Date needed:\n4. Contact name and phone:\n5. Documents needed (tax invoice / business registration / bank account copy):\n\nThank you.';
+  return {subject, body};
 };
 document.getElementById('addrText').textContent = EMAIL;
 (() => {
@@ -432,17 +449,34 @@ const clientLead = () => lang === 'en'
   : '보내주신 성원에 감사드립니다.';
 
 
-/* 사업자등록증·통장사본 요청 메일 */
-const docHref = () => {
-  const ko = lang !== 'en';
-  const org = (document.getElementById('qName')?.value || '').trim();
-  const subject = ko ? '[마음화분 서류 요청] 사업자등록증·사업자통장 사본' : '[emotipot] Request for business documents';
-  const body = ko
-    ? `안녕하세요, 아래 서류를 요청드립니다.\n\n- 사업자등록증 사본\n- 사업자통장 사본\n\n1. 학교·기관 이름: ${org}\n2. 담당자 이름과 연락처:\n3. 주문 예정 수량:\n\n감사합니다.`
-    : `Hello, please send us the following documents.\n\n- Business registration certificate\n- Business bank account copy\n\n1. School or organization: ${org}\n2. Contact name and phone:\n3. Planned quantity:\n\nThank you.`;
-  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+/* 메일 쓰기 창: 메일 앱이 없는 PC에서도 쓸 수 있게 Gmail·복사도 함께 보여 줌 */
+const mModal = document.getElementById('mModal');
+const mClose = () => mModal.classList.remove('on');
+document.getElementById('mailBtn').addEventListener('click', () => {
+  const {subject, body} = mailText(), q = encodeURIComponent;
+  document.getElementById('mTo').textContent = EMAIL;
+  document.getElementById('mBody').value = body;
+  document.getElementById('mApp').href = `mailto:${EMAIL}?subject=${q(subject)}&body=${q(body)}`;
+  document.getElementById('mGmail').href = `https://mail.google.com/mail/?view=cm&fs=1&to=${q(EMAIL)}&su=${q(subject)}&body=${q(body)}`;
+  mModal.classList.add('on');
+});
+document.getElementById('mClose').addEventListener('click', mClose);
+mModal.addEventListener('click', e => { if(e.target === mModal) mClose(); });
+addEventListener('keydown', e => { if(e.key === 'Escape') mClose(); });
+const copyText = async t => {
+  try { await navigator.clipboard.writeText(t); return true; } catch(e) {}
+  const x = document.createElement('textarea'); x.value = t; x.style.cssText = 'position:fixed;top:0;opacity:0';
+  document.body.append(x); x.select(); let ok = false;
+  try { ok = document.execCommand('copy'); } catch(e) {}
+  x.remove(); return ok;
 };
-document.getElementById('docBtn').addEventListener('click', e => { e.currentTarget.href = docHref(); });
+const copyOn = (id, get) => document.getElementById(id).addEventListener('click', async e => {
+  const b = e.currentTarget, ok = await copyText(get()), old = lang === 'en' ? b.dataset.en : b.dataset.ko;
+  b.textContent = ok ? (lang === 'en' ? 'Copied' : '복사했어요') : (lang === 'en' ? 'Select and copy' : '직접 선택해 주세요');
+  setTimeout(() => { b.textContent = old; }, 1800);
+});
+copyOn('mCopyTo', () => EMAIL);
+copyOn('mCopyBody', () => document.getElementById('mBody').value);
 
 /* 견적서 바로 받기 */
 const won = n => n.toLocaleString('ko-KR') + '원';
@@ -582,7 +616,6 @@ function setLang(l){
   tr.forEach(el => el.innerHTML = l === 'en' ? el.dataset.en : el.dataset.ko);
   document.documentElement.lang = l;
   document.querySelectorAll('#langBtn span').forEach(sp => sp.classList.toggle('on', sp.dataset.l === l));
-  document.getElementById('mailBtn').href = mailHref();
   document.getElementById('clientLead').textContent = clientLead();
   renderOverseas();
   qUpdate();
