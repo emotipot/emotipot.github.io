@@ -99,22 +99,33 @@
   .qsum{font-weight:700;margin:14px 0 12px;min-height:1.4em}
   .qnote{color:var(--soft);font-size:13.5px;margin-top:10px}
   .qnote.warn{color:#b4532a}
-  #quotePrint{display:none}
-  @media print{
-    body>*:not(#quotePrint){display:none!important}
-    #quotePrint{display:block;color:#000;font-family:'Gowun Dodum',sans-serif;padding:10mm}
-    #quotePrint h1{text-align:center;font-size:28px;letter-spacing:12px;margin-bottom:18px}
-    #quotePrint table{width:100%;border-collapse:collapse;margin:10px 0;font-size:13px}
-    #quotePrint th,#quotePrint td{border:1px solid #333;padding:7px 8px}
-    #quotePrint th{background:#f1f1f1;font-weight:700}
-    #quotePrint .r{text-align:right}
-    #quotePrint .top{display:grid;grid-template-columns:1fr 1.2fr;gap:16px;align-items:start}
-    #quotePrint .to{font-size:16px;margin-top:8px}
-    #quotePrint .total{font-size:17px;font-weight:700;margin:12px 0}
-    #quotePrint td.ceo{position:relative}
-    #quotePrint .seal{position:absolute;left:62px;top:50%;transform:translateY(-50%);width:44px;height:44px}
-    #quotePrint ul{margin:8px 0 0 18px;font-size:13px}
-  }
+  .qmodal{position:fixed;inset:0;background:rgba(20,24,22,.6);display:none;align-items:flex-start;justify-content:center;z-index:60;overflow:auto;padding:24px 12px}
+  .qmodal.on{display:flex}
+  .qbox{background:#fff;border-radius:14px;padding:16px;max-width:860px;width:100%}
+  .qbar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}
+  .qscroll{overflow:auto}
+  /* 견적서 (구글 시트 '마음화분 견적서'와 같은 모양) */
+  .qs{width:794px;min-height:1123px;margin:0 auto;background:#fff;color:#222;font-family:Arial,'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',sans-serif;font-size:11px;padding:64px 60px;box-sizing:border-box}
+  .qs .head{display:grid;grid-template-columns:1fr 1.3fr;gap:70px;align-items:start}
+  .qs .title{border-top:1px solid #222;border-bottom:1px solid #222;min-height:118px;padding:10px 0}
+  .qs .title h1{font-size:28px;font-weight:400;letter-spacing:3px;margin:0 0 34px}
+  .qs .title .to{font-size:14px}
+  .qs .title .date{color:#666;margin-top:6px}
+  .qs .sup{border-top:1px solid #222;border-bottom:1px solid #222;padding:6px 0}
+  .qs .sup .row{display:grid;grid-template-columns:62px 1fr;padding:5px 2px;align-items:center}
+  .qs .sup .row.ceo{grid-template-columns:62px 1fr 52px 1fr}
+  .qs .sup .lab{color:#555}
+  .qs .sup .seal{width:30px;height:30px;vertical-align:middle;margin-left:6px}
+  .qs .amount{background:#f3f3f3;margin:42px 0 12px;padding:12px 4px;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+  .qs .amount b{font-size:24px;font-weight:400}
+  .qs table{width:100%;border-collapse:collapse}
+  .qs th{background:#c9c9c9;color:#555;font-weight:400;text-align:left;padding:5px 4px;border-top:1px solid #222}
+  .qs td{padding:6px 4px;height:14px}
+  .qs tr.z td{background:#d9d9d9}
+  .qs .r{text-align:right}
+  .qs tr.sum td{background:#c9c9c9;border-bottom:1px solid #222}
+  .qs tr.etc td{background:#c9c9c9}
+  .qs .notes{margin-top:18px;color:#444;line-height:1.7}
   #contact{background:var(--tint)}
   .contact{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:40px;align-items:start}
   .contact h2{font-size:clamp(26px,3.6vw,34px);line-height:1.2;font-weight:800;margin-bottom:12px}
@@ -208,9 +219,10 @@
   <div class="wrap contact">
     <div>
       <h2 data-en="Schools &amp; organizations">학교·기관 단체 주문</h2>
-      <p class="lead" data-en="If ordering on the Smart Store is hard for your school or office, just email us. We send a quote and our business documents.">스마트스토어로 주문하기 어려운 학교나 기관은 메일로 편하게 문의해 주세요. 견적서와 사업자 서류를 보내드려요.</p>
+      <p class="lead" data-en="If ordering on the Smart Store is hard for your school or office, just email us.">스마트스토어로 주문하기 어려운 학교나 기관은 메일로 편하게 문의해 주세요.</p>
       <div class="mailrow">
         <a class="btn fill" id="mailBtn" href="#" data-en="Write an email">메일 쓰기</a>
+        <a class="btn" id="docBtn" href="#" data-en="Request business documents">사업자등록증·통장사본 요청</a>
         <button class="btn" id="copyBtn" type="button" data-en="Copy email address">메일 주소 복사</button>
         <span class="copied" id="copied" hidden></span>
       </div>
@@ -222,11 +234,11 @@
       <label for="qName" data-en="School or organization">학교·기관 이름</label>
       <input id="qName" type="text" placeholder="예: 마음초등학교" autocomplete="organization">
       <div class="qrow">
-        <div><label for="qBasic" data-en="Basic (white)">기본형 (흰색)</label><input id="qBasic" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
-        <div><label for="qWood" data-en="Wood">원목형</label><input id="qWood" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
+        <div><label for="qBasic" data-en="Heart Pot">마음화분</label><input id="qBasic" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
+        <div><label for="qWood" data-en="Heart Pot Wood">마음화분 원목형</label><input id="qWood" type="number" min="0" step="10" inputmode="numeric" placeholder="0"></div>
       </div>
       <p class="qsum" id="qSum"></p>
-      <button class="btn fill" id="qBtn" type="button" data-en="Save quote as PDF">견적서 PDF로 저장</button>
+      <button class="btn fill" id="qBtn" type="button" data-en="See quote">견적서 보기</button>
       <p class="qnote" id="qNote" data-en="Prices are for 50 or more and include VAT. For fewer than 50, please email us.">50개 이상 주문 단가이며 부가세가 포함돼 있어요. 50개 미만은 메일로 문의해 주세요.</p>
     </div>
   </div>
@@ -255,10 +267,10 @@
 /* =====================================================
    여기만 고치면 됩니다
    ===================================================== */
-const EMAIL = "emotipot@gmail.com";
+const EMAIL = "emotipot@naver.com";
 /* 견적서: 공급자 정보와 단가 (바꾸면 견적서에 바로 반영돼요) */
-const SUPPLIER = {name:"마음화분", ceo:"정찬병", bizNo:"108-20-36421", address:"대전광역시 서구 대덕대로21번길 25-5", phone:"010-5617-4326", email:"emotipot@gmail.com"};
-const PRICES = {basic:{name:"마음화분 기본형", unit:2500}, wood:{name:"마음화분 원목형", unit:3000}};
+const SUPPLIER = {name:"마음화분", ceo:"정찬병", bizNo:"108-20-36421", address:"대전광역시 서구 대덕대로21번길 25-5", phone:"010-5617-4326", email:"emotipot@naver.com"};
+const PRICES = {basic:{name:"마음화분", unit:2500}, wood:{name:"마음화분 원목형", unit:3000}};
 const MIN_QTY = 50;
 const SEAL = "data:image/png;base64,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";  /* 견적서 도장 (구글 드라이브 '마음화분 견적서'에 쓰인 도장) */
 
@@ -397,6 +409,18 @@ document.getElementById('copyBtn').addEventListener('click', async () => {
   msg.hidden = false; setTimeout(() => msg.hidden = true, 2500);
 });
 
+/* 사업자등록증·통장사본 요청 메일 */
+const docHref = () => {
+  const ko = lang !== 'en';
+  const org = (document.getElementById('qName')?.value || '').trim();
+  const subject = ko ? '[마음화분 서류 요청] 사업자등록증·사업자통장 사본' : '[Heart Pot] Request for business documents';
+  const body = ko
+    ? `안녕하세요, 아래 서류를 요청드립니다.\n\n- 사업자등록증 사본\n- 사업자통장 사본\n\n1. 학교·기관 이름: ${org}\n2. 담당자 이름과 연락처:\n3. 주문 예정 수량:\n\n감사합니다.`
+    : `Hello, please send us the following documents.\n\n- Business registration certificate\n- Business bank account copy\n\n1. School or organization: ${org}\n2. Contact name and phone:\n3. Planned quantity:\n\nThank you.`;
+  return `mailto:${EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
+};
+document.getElementById('docBtn').addEventListener('click', e => { e.currentTarget.href = docHref(); });
+
 /* 견적서 바로 받기 */
 const won = n => n.toLocaleString('ko-KR') + '원';
 const qInputs = ['qName','qBasic','qWood'].map(id => document.getElementById(id));
@@ -418,25 +442,52 @@ document.getElementById('qBtn').addEventListener('click', () => {
   const d = new Date(), ds = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
   const total = lines.reduce((a, l) => a + l.sum, 0);
   const S = SUPPLIER;
-  document.getElementById('quotePrint').innerHTML = `
-    <h1>견 적 서</h1>
-    <div class="top">
-      <div><p>${ds}</p><p class="to"><b>${esc(name)}</b> 귀하</p><p style="margin-top:10px">아래와 같이 견적합니다.</p></div>
-      <table><tr><th colspan="2">공급자</th></tr>
-        <tr><th>상호</th><td>${esc(S.name)}</td></tr><tr><th>대표자</th><td class="ceo">${esc(S.ceo)} (인)<img class="seal" src="${SEAL}" alt=""></td></tr>
-        <tr><th>등록번호</th><td>${esc(S.bizNo)}</td></tr><tr><th>주소</th><td>${esc(S.address)}</td></tr>
-        <tr><th>전화</th><td>${esc(S.phone)}</td></tr></table>
+  const wonS = n => '₩' + n.toLocaleString('ko-KR');
+  const empty = Math.max(0, 7 - lines.length);
+  document.getElementById('quoteSheet').innerHTML = `
+    <div class="head">
+      <div class="title"><h1>견적서</h1><div class="to"><b>${esc(name)}</b></div><div class="date">${ds}</div></div>
+      <div class="sup">
+        <div class="row"><span class="lab">공급자</span><span></span></div>
+        <div class="row ceo"><span class="lab">상호</span><span>${esc(S.name)}</span><span class="lab">대표자</span><span>${esc(S.ceo)}<img class="seal" src="${SEAL}" alt=""></span></div>
+        <div class="row"><span class="lab">등록번호</span><span>${esc(S.bizNo)}</span></div>
+        <div class="row"><span class="lab">주소</span><span>${esc(S.address)}</span></div>
+        <div class="row"><span class="lab">전화</span><span>${esc(S.phone)}</span></div>
+      </div>
     </div>
-    <p class="total">견적 금액: ${won(total)} (부가세 포함)</p>
-    <table><tr><th>품명</th><th>규격</th><th>수량</th><th>단가</th><th>공급가액</th><th>세액</th></tr>
-      ${lines.map(l => `<tr><td>${esc(l.name)}</td><td></td><td class="r">${l.qty.toLocaleString()}</td><td class="r">${won(l.unit)}</td><td class="r">${won(l.sum)}</td><td>부가세포함</td></tr>`).join('')}
-      <tr><th colspan="4">합계</th><th class="r">${won(total)}</th><td></td></tr>
-      <tr><th>기타</th><td colspan="5"></td></tr></table>
-    <ul><li>${MIN_QTY}개 이상 주문 단가입니다.</li><li>주문 확정 후 보통 3일 이내에 배송해 드려요.</li><li>배송 완료 후 행정실을 통해 결제해 주시면 됩니다.</li><li>세금계산서 발행과 사업자 서류는 메일(${esc(S.email)})로 요청해 주세요.</li></ul>`;
-  const old = document.title;
-  document.title = `마음화분_견적서_${name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}`;
-  window.print();
-  setTimeout(() => document.title = old, 1000);
+    <div class="amount"><span>견적 금액</span><b>${wonS(total)}</b></div>
+    <table>
+      <tr><th style="width:26%">품명</th><th style="width:12%">규격</th><th class="r" style="width:10%">수량</th><th class="r" style="width:16%">단가</th><th class="r" style="width:20%">공급가액</th><th class="r">세액</th></tr>
+      ${lines.map(l => `<tr><td>${esc(l.name)}</td><td></td><td class="r">${l.qty.toLocaleString()}</td><td class="r">${wonS(l.unit)}</td><td class="r">${wonS(l.sum)}</td><td class="r">부가세포함</td></tr>`).join('')}
+      ${Array.from({length:empty}, (_, i) => `<tr class="${(lines.length + i) % 2 === 1 ? 'z' : ''}"><td></td><td></td><td></td><td></td><td></td><td></td></tr>`).join('')}
+      <tr class="sum"><td>합계</td><td></td><td></td><td></td><td class="r">${total.toLocaleString()}</td><td class="r">0</td></tr>
+      <tr><td colspan="6" style="height:6px"></td></tr>
+      <tr class="etc"><td>기타</td><td colspan="5"></td></tr>
+    </table>
+`;
+  qFile = `마음화분_견적서_${name}_${d.getFullYear()}${String(d.getMonth() + 1).padStart(2,'0')}${String(d.getDate()).padStart(2,'0')}.pdf`;
+  document.getElementById('qModal').classList.add('on');
+});
+let qFile = '마음화분_견적서.pdf';
+const loadPdfLib = () => window.html2pdf ? Promise.resolve() : new Promise((ok, bad) => {
+  const s = document.createElement('script');
+  s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
+  s.onload = ok; s.onerror = bad; document.head.append(s);
+});
+document.getElementById('qClose').addEventListener('click', () => document.getElementById('qModal').classList.remove('on'));
+document.getElementById('qModal').addEventListener('click', e => { if(e.target.id === 'qModal') e.currentTarget.classList.remove('on'); });
+document.getElementById('qDown').addEventListener('click', async e => {
+  const btn = e.currentTarget, label = btn.textContent;
+  btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    await loadPdfLib();
+    await html2pdf().set({margin:0, filename:qFile, image:{type:'jpeg', quality:0.96},
+      html2canvas:{scale:2, useCORS:true, backgroundColor:'#ffffff'}, jsPDF:{unit:'px', format:[794, 1123], orientation:'portrait', hotfixes:['px_scaling']}})
+      .from(document.getElementById('quoteSheet')).save();
+  } catch(err) {
+    alert('PDF를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+  }
+  btn.disabled = false; btn.textContent = label;
 });
 
 /* 한/영 전환 */
@@ -459,6 +510,14 @@ setLang(cur);
 document.getElementById('langBtn').onclick = () => setLang(lang === 'ko' ? 'en' : 'ko');
 }
 </script>
-<div id="quotePrint" aria-hidden="true"></div>
+<div class="qmodal" id="qModal" role="dialog" aria-modal="true" aria-label="견적서">
+  <div class="qbox">
+    <div class="qbar">
+      <button class="btn fill" id="qDown" type="button">PDF 내려받기</button>
+      <button class="btn" id="qClose" type="button">닫기</button>
+    </div>
+    <div class="qscroll"><div class="qs" id="quoteSheet"></div></div>
+  </div>
+</div>
 </body>
 </html>
