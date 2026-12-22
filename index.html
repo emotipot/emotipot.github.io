@@ -273,6 +273,15 @@
   </div>
 </footer>
 
+<div class="qmodal" id="qModal" role="dialog" aria-modal="true" aria-label="견적서">
+  <div class="qbox">
+    <div class="qbar">
+      <button class="btn fill" id="qDown" type="button">PDF 내려받기</button>
+      <button class="btn" id="qClose" type="button">닫기</button>
+    </div>
+    <div class="qscroll"><div class="qs" id="quoteSheet"></div></div>
+  </div>
+</div>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
   <button class="close" id="lbClose" aria-label="닫기">×</button>
   <img id="lbImg" alt="">
@@ -491,23 +500,74 @@ const fitQuote = () => {
 };
 addEventListener('resize', () => { if(document.getElementById('qModal').classList.contains('on')) fitQuote(); });
 let qFile = '마음화분_견적서.pdf';
-const loadPdfLib = () => window.html2pdf ? Promise.resolve() : new Promise((ok, bad) => {
-  const s = document.createElement('script');
-  s.src = 'https://cdn.jsdelivr.net/npm/html2pdf.js@0.10.1/dist/html2pdf.bundle.min.js';
-  s.onload = ok; s.onerror = bad; document.head.append(s);
-});
+/* 견적서 화면을 그대로 그려 PDF 한 장으로 만들기 (외부 라이브러리 없음) */
+const quotePdf = async () => {
+  const sh = document.getElementById('quoteSheet'), W = 794, H = 1123, Z = 2.5;
+  const base = sh.getBoundingClientRect(), k = base.width / W;
+  const box = r => [(r.left - base.left) / k, (r.top - base.top) / k, r.width / k, r.height / k];
+  const cv = document.createElement('canvas'); cv.width = W * Z; cv.height = H * Z;
+  const c = cv.getContext('2d'); c.scale(Z, Z); c.fillStyle = '#fff'; c.fillRect(0, 0, W, H);
+  await Promise.all([...sh.querySelectorAll('img')].map(im => im.decode().catch(() => {})));
+  const els = [...sh.querySelectorAll('*')];
+  els.forEach(el => {
+    const st = getComputedStyle(el), [x, y, w, h] = box(el.getBoundingClientRect());
+    if(st.backgroundColor !== 'rgba(0, 0, 0, 0)'){ c.fillStyle = st.backgroundColor; c.fillRect(x, y, w, h); }
+  });
+  els.forEach(el => {
+    const st = getComputedStyle(el), [x, y, w, h] = box(el.getBoundingClientRect());
+    const bt = parseFloat(st.borderTopWidth), bb = parseFloat(st.borderBottomWidth);
+    if(bt){ c.fillStyle = st.borderTopColor; c.fillRect(x, y, w, 1); }
+    if(bb){ c.fillStyle = st.borderBottomColor; c.fillRect(x, y + h - 1, w, 1); }
+    if(el.tagName === 'IMG'){ c.drawImage(el, x, y, w, h); return; }
+    c.font = `${st.fontWeight} ${st.fontSize} ${st.fontFamily}`; c.fillStyle = st.color;
+    if('letterSpacing' in c) c.letterSpacing = st.letterSpacing === 'normal' ? '0px' : st.letterSpacing;
+    el.childNodes.forEach(n => {
+      if(n.nodeType !== 3 || !n.data.trim()) return;
+      /* 줄이 바뀐 글은 줄마다 나눠 그림 */
+      const lines = [], g = document.createRange(); let at = 0;
+      for(const ch of n.data){
+        g.setStart(n, at); at += ch.length; g.setEnd(n, at);
+        const r = g.getClientRects()[0]; if(!r) continue;
+        const b = box(r), last = lines[lines.length - 1];
+        if(last && Math.abs(last.y - b[1]) < b[3] / 2) last.t += ch; else lines.push({t:ch, x:b[0], y:b[1], h:b[3]});
+      }
+      const f = c.measureText('가A'), up = f.fontBoundingBoxAscent, dn = f.fontBoundingBoxDescent;
+      lines.forEach(l => c.fillText(l.t, l.x, l.y + (up ? l.h * up / (up + dn) : l.h * .8)));
+    });
+  });
+  const jpg = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .95))).arrayBuffer());
+  const draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q', parts = [], off = []; let len = 0;
+  const put = d => { const u = typeof d === 'string' ? new TextEncoder().encode(d) : d; parts.push(u); len += u.length; };
+  const obj = (n, ...d) => { off[n] = len; put(`${n} 0 obj\n`); d.forEach(put); put('\nendobj\n'); };
+  put('%PDF-1.4\n');
+  obj(1, '<</Type/Catalog/Pages 2 0 R>>');
+  obj(2, '<</Type/Pages/Kids[3 0 R]/Count 1>>');
+  obj(3, '<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I 4 0 R>>>>/Contents 5 0 R>>');
+  obj(4, `<</Type/XObject/Subtype/Image/Width ${cv.width}/Height ${cv.height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${jpg.length}>>\nstream\n`, jpg, '\nendstream');
+  obj(5, `<</Length ${draw.length}>>\nstream\n${draw}\nendstream`);
+  const xr = len;
+  put('xref\n0 6\n0000000000 65535 f \n' + [1,2,3,4,5].map(n => String(off[n]).padStart(10, '0') + ' 00000 n \n').join(''));
+  put(`trailer\n<</Size 6/Root 1 0 R>>\nstartxref\n${xr}\n%%EOF`);
+  return new File(parts, qFile.replace(/[\\/:*?"<>|]/g, '_'), {type:'application/pdf'});
+};
+/* 인스타그램·카카오톡 같은 앱 안의 화면은 파일 저장이 막힌 경우가 많아 공유 창으로 저장 */
+const IN_APP = /Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(|; wv\)/i.test(navigator.userAgent);
+const saveFile = async f => {
+  if(IN_APP && navigator.canShare && navigator.canShare({files:[f]})){
+    try { await navigator.share({files:[f]}); return; } catch(e) { if(e.name === 'AbortError') return; }
+  }
+  const a = document.createElement('a'), u = URL.createObjectURL(f);
+  a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(u), 60000);
+  if(IN_APP) alert('저장이 안 되면 화면 위쪽 메뉴(⋮)에서 다른 브라우저로 연 뒤 다시 눌러 주세요.');
+};
 document.getElementById('qClose').addEventListener('click', () => document.getElementById('qModal').classList.remove('on'));
 document.getElementById('qModal').addEventListener('click', e => { if(e.target.id === 'qModal') e.currentTarget.classList.remove('on'); });
 document.getElementById('qDown').addEventListener('click', async e => {
   const btn = e.currentTarget, label = btn.textContent;
   btn.disabled = true; btn.textContent = '만드는 중…';
   try {
-    await loadPdfLib();
-    const sh = document.getElementById('quoteSheet'), keep = sh.style.transform; sh.style.transform = '';
-    await html2pdf().set({margin:0, filename:qFile, image:{type:'jpeg', quality:0.96},
-      html2canvas:{scale:2, useCORS:true, backgroundColor:'#ffffff'}, jsPDF:{unit:'px', format:[794, 1123], orientation:'portrait', hotfixes:['px_scaling']}})
-      .from(sh).save();
-    sh.style.transform = keep;
+    await saveFile(await quotePdf());
   } catch(err) {
     alert('PDF를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.');
   }
@@ -534,14 +594,5 @@ setLang(cur);
 document.getElementById('langBtn').onclick = () => setLang(lang === 'ko' ? 'en' : 'ko');
 }
 </script>
-<div class="qmodal" id="qModal" role="dialog" aria-modal="true" aria-label="견적서">
-  <div class="qbox">
-    <div class="qbar">
-      <button class="btn fill" id="qDown" type="button">PDF 내려받기</button>
-      <button class="btn" id="qClose" type="button">닫기</button>
-    </div>
-    <div class="qscroll"><div class="qs" id="quoteSheet"></div></div>
-  </div>
-</div>
 </body>
 </html>
