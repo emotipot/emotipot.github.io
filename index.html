@@ -119,6 +119,8 @@
   .qsum{font-weight:700;margin:14px 0 12px;min-height:1.4em}
   .qnote{color:var(--soft);font-size:13.5px;margin-top:10px}
   .qnote.warn{color:#b4532a}
+  .qsum.warn{color:#b4532a;font-weight:700}
+  #qBtn.off{opacity:.45}
   .qmodal{position:fixed;inset:0;background:rgba(20,24,22,.6);display:none;align-items:flex-start;justify-content:center;z-index:60;overflow:auto;padding:24px 12px}
   .qmodal.on{display:flex}
   .qbox{background:#fff;border-radius:14px;padding:16px;max-width:860px;width:100%}
@@ -133,6 +135,7 @@
   .imgsave img{width:100%;max-width:560px;height:auto;background:#fff;border-radius:6px;-webkit-touch-callout:default}
   .imgsave .btn{background:#fff}
   .qbar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}
+  @media (max-width:560px){.qbar{flex-wrap:nowrap;gap:6px;justify-content:center}.qbar .btn{min-height:38px;padding:7px 12px;font-size:13.5px;white-space:nowrap;border-width:1.5px}}
   .qscroll{overflow:hidden}
   .qscroll .qs{transform-origin:top left}
   /* 견적서 (구글 시트 '마음화분 견적서'와 같은 모양) */
@@ -507,8 +510,12 @@ const qLines = () => [['basic', +qInputs[1].value || 0], ['wood', +qInputs[2].va
 const qUpdate = () => {
   const lines = qLines(), total = lines.reduce((a, l) => a + l.sum, 0);
   document.getElementById('qSum').textContent = total ? (lang === 'en' ? `Total ${total.toLocaleString()} KRW (VAT incl.)` : `합계 ${won(total)} (부가세 포함)`) : '';
-  const low = lines.some(l => l.qty < MIN_QTY);
+  const low = lines.length > 0 && lines.reduce((a, l) => a + l.qty, 0) < MIN_QTY;
   document.getElementById('qNote').classList.toggle('warn', low);
+  document.getElementById('qBtn').classList.toggle('off', low);
+  const qs = document.getElementById('qSum');
+  qs.classList.toggle('warn', low);
+  if(low) qs.textContent = lang === 'en' ? 'Quotes are for 50 or more in total' : '합계 50개 이상일 때 견적서가 나와요';
 };
 qInputs.forEach(i => i.addEventListener('input', qUpdate));
 document.getElementById('qBtn').addEventListener('click', () => {
@@ -516,7 +523,7 @@ document.getElementById('qBtn').addEventListener('click', () => {
   const name = qInputs[0].value.trim();
   if(!name){ qInputs[0].focus(); return; }
   if(!lines.length){ qInputs[1].focus(); return; }
-  if(lines.some(l => l.qty < MIN_QTY)){ document.getElementById('qNote').classList.add('warn'); return; }
+  if(lines.reduce((a, l) => a + l.qty, 0) < MIN_QTY){ qUpdate(); return; }
   const d = new Date(), ds = `${d.getFullYear()}년 ${d.getMonth() + 1}월 ${d.getDate()}일`;
   const total = lines.reduce((a, l) => a + l.sum, 0);
   const S = SUPPLIER;
@@ -611,14 +618,30 @@ const quotePdf = async () => {
 };
 /* 인스타그램·카카오톡 같은 앱 안의 화면은 파일 저장이 막힌 경우가 많아 공유 창으로 저장 */
 const IN_APP = /Instagram|FBAN|FBAV|KAKAOTALK|NAVER\(|; wv\)/i.test(navigator.userAgent);
+/* 앱 안에서 저장이 막히면 지금 입력한 견적 그대로 Chrome(안드로이드)·카카오 외부 브라우저로 열기 */
+const openOutside = () => {
+  const ua = navigator.userAgent;
+  const q = new URLSearchParams({quote:'1', n:qInputs[0].value.trim(), b:qInputs[1].value || '', w:qInputs[2].value || ''});
+  const path = location.host + location.pathname + '?' + q.toString();
+  const url = 'https://' + path;
+  if(/KAKAOTALK/i.test(ua)){ location.href = 'kakaotalk://web/openExternal?url=' + encodeURIComponent(url); return true; }
+  if(/Android/i.test(ua)){ location.href = 'intent://' + path + '#Intent;scheme=https;package=com.android.chrome;S.browser_fallback_url=' + encodeURIComponent(url) + ';end'; return true; }
+  return false;
+};
+const askOutside = () => {
+  if(!/Android|KAKAOTALK/i.test(navigator.userAgent)) return false;
+  if(confirm('이 앱 안에서는 저장이 막혀 있어요\nChrome에서 같은 견적서를 열어 저장할까요?')) openOutside();
+  return true;
+};
 const saveFile = async f => {
   if(IN_APP && navigator.canShare && navigator.canShare({files:[f]})){
     try { await navigator.share({files:[f]}); return; } catch(e) { if(e.name === 'AbortError') return; }
   }
+  if(IN_APP && askOutside()) return;
   const a = document.createElement('a'), u = URL.createObjectURL(f);
   a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000);
-  if(IN_APP) alert('이 앱 안에서는 PDF 저장이 막힐 수 있어요\n[이미지로 저장]을 누르면 사진첩에 저장할 수 있어요');
+  if(IN_APP) alert('저장이 안 되면 오른쪽 위 메뉴에서 Safari나 다른 브라우저로 연 뒤 다시 눌러 주세요');
 };
 document.getElementById('qClose').addEventListener('click', () => document.getElementById('qModal').classList.remove('on'));
 document.getElementById('qModal').addEventListener('click', e => { if(e.target.id === 'qModal') e.currentTarget.classList.remove('on'); });
@@ -650,6 +673,7 @@ document.getElementById('qImg').addEventListener('click', async e => {
       a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove();
       setTimeout(() => URL.revokeObjectURL(u), 60000); done = true;
     }
+    if(!done && IN_APP && askOutside()) done = true;
     if(!done){
       document.getElementById('imgSaveImg').src = cv.toDataURL('image/jpeg', .92);
       document.getElementById('imgSave').classList.add('on');
@@ -677,6 +701,16 @@ function setLang(l){
 let cur = 'ko';
 try { cur = localStorage.getItem('lang') || 'ko'; } catch(e) {}
 setLang(cur);
+/* Chrome으로 넘어온 경우: 견적 내용 채우고 견적서 바로 열기 */
+(() => {
+  const P = new URLSearchParams(location.search);
+  if(P.get('quote') !== '1') return;
+  qInputs[0].value = P.get('n') || ''; qInputs[1].value = P.get('b') || ''; qInputs[2].value = P.get('w') || '';
+  qUpdate();
+  history.replaceState(null, '', location.pathname);
+  document.getElementById('contact').scrollIntoView();
+  if(qInputs[0].value && (+qInputs[1].value || +qInputs[2].value)) document.getElementById('qBtn').click();
+})();
 document.getElementById('langBtn').onclick = () => setLang(lang === 'ko' ? 'en' : 'ko');
 }
 </script>
