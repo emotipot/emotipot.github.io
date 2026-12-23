@@ -89,7 +89,7 @@
   .mrow{overflow:hidden}
   .mtrack{display:flex;width:max-content;animation:flow var(--dur,60s) linear infinite}
   .mrow.rev .mtrack{animation-direction:reverse}
-  .marquee:hover .mtrack{animation-play-state:paused}
+  .marquee{pointer-events:none;-webkit-user-select:none;user-select:none}
   .mset{display:flex;gap:8px;padding-right:8px}
   .mset span{background:var(--tint);border-radius:999px;padding:6px 15px;font-size:14.5px;white-space:nowrap}
   .mset span.pub{background:#fff;border:1px solid var(--line)}
@@ -106,6 +106,11 @@
   .quote label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
   .quote input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff}
   .qrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .qunit{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;padding-right:12px}
+  .qunit:focus-within{border-color:var(--green)}
+  .quote .qunit input{flex:1;width:auto;min-width:0;border:0;background:transparent;outline:0;-moz-appearance:textfield;appearance:textfield}
+  .qunit input::-webkit-outer-spin-button,.qunit input::-webkit-inner-spin-button{-webkit-appearance:none;margin:0}
+  .qunit i{flex:none;font-style:normal;color:var(--soft);font-size:15px}
   .qsum{font-weight:700;margin:14px 0 12px;min-height:1.4em}
   .qnote{color:var(--soft);font-size:13.5px;margin-top:10px}
   .qnote.warn{color:#b4532a}
@@ -152,6 +157,9 @@
   .copied{color:var(--green);font-size:14px;margin-left:6px}
   .form{background:#fff;border:1px solid var(--line);border-radius:18px;padding:22px 24px}
   .form b{display:block;margin-bottom:10px}
+  .qhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .qhead b{margin-bottom:0}
+  .qmin{font-size:13px;font-weight:600;color:var(--green,#3d6b4f);border:1px solid currentColor;border-radius:999px;padding:2px 10px}
   .form ol{padding-left:20px;color:var(--soft)}
   .form li{margin:4px 0}
 
@@ -193,7 +201,7 @@
   <div class="over">
     <div class="wrap">
       <h1 data-en="emotipot">마음화분</h1>
-      <p data-en="Comfort for your heart, and the joy of growing.">마음 위로와 키우는 재미</p>
+      <p data-en="Comfort for your heart, and the joy of growing">마음 위로와 키우는 재미</p>
       <div class="btns">
         <a href="https://smartstore.naver.com/emotipot" target="_blank" rel="noopener" class="btn fill" data-en="Naver Smart Store">네이버 스마트스토어</a>
         <a href="#contact" class="btn" data-en="School &amp; group orders">학교·기관 단체 주문</a>
@@ -220,7 +228,7 @@
 <!-- ============ 함께한 곳 ============ -->
 <section id="clients">
   <div class="wrap">
-    <h2 class="ctitle" data-en="Where emotipot has been">마음화분과 함께한 곳</h2>
+    <h2 class="ctitle" data-en="Delivery record">납품 실적</h2>
     <p class="clead" id="clientLead"></p>
     <div class="cphotos">
       <div class="ctrack">
@@ -232,7 +240,6 @@
     </div>
     <div class="marquee" id="marquee"></div>
     <div class="overseas">
-      <h3 data-en="Overseas partners">해외에서 함께한 곳</h3>
       <div class="marquee one" id="overseasNames"></div>
     </div>
   </div>
@@ -243,24 +250,24 @@
   <div class="wrap contact">
     <div>
       <h2 data-en="Schools &amp; organizations">학교·기관 단체 주문</h2>
-      <p class="lead" data-en="If ordering on the Smart Store is hard for your school or office, just email us.">스마트스토어로 주문하기 어려운 학교나 기관은 메일로 편하게 문의해 주세요.</p>
+      <p class="lead" data-en="If ordering on the Smart Store is hard for your school or office, just email us">스마트스토어로 주문하기 어려운 학교나 기관은 메일로 편하게 문의해 주세요</p>
       <div class="mailrow">
         <button class="btn fill" id="mailBtn" type="button" data-en="Write an email">메일 쓰기</button>
       </div>
       <p class="addr" id="addrText"></p>
-      <p class="tip" data-en="Include your school name, quantity, date needed and contact. If you need a tax invoice, business registration or bank account copy, just mention it.">메일에 학교·기관 이름, 수량, 받을 날짜, 담당자 연락처를 적어 주시면 빨라요. 세금계산서나 사업자등록증·통장사본이 필요하시면 함께 적어 주세요.</p>
+      <p class="tip" data-en="Include your school name, quantity, date needed, contact and any documents you need">학교·기관명, 수량, 받을 날짜, 연락처, 필요한 서류를 적어 주세요</p>
     </div>
     <div class="form quote">
-      <b data-en="Get a quote now">견적서 바로 받기</b>
+      <div class="qhead"><b data-en="Get a quote now">견적서 바로 받기</b><span class="qmin" data-en="50 or more">50개 이상부터</span></div>
       <label for="qName" data-en="School or organization">학교·기관 이름</label>
       <input id="qName" type="text" placeholder="예: 마음초등학교" autocomplete="organization">
       <div class="qrow">
-        <div><label for="qBasic" data-en="emotipot">마음화분</label><input id="qBasic" type="number" min="0" step="10" inputmode="numeric" placeholder="단가 2,500원"></div>
-        <div><label for="qWood" data-en="emotipot Wood">마음화분 원목형</label><input id="qWood" type="number" min="0" step="10" inputmode="numeric" placeholder="단가 3,000원"></div>
+        <div><label for="qBasic" data-en="emotipot quantity">마음화분 수량</label><span class="qunit"><input id="qBasic" type="number" min="0" step="10" inputmode="numeric" placeholder="단가 2,500원"><i data-en="pcs">개</i></span></div>
+        <div><label for="qWood" data-en="emotipot Wood quantity">마음화분 원목형 수량</label><span class="qunit"><input id="qWood" type="number" min="0" step="10" inputmode="numeric" placeholder="단가 3,000원"><i data-en="pcs">개</i></span></div>
       </div>
       <p class="qsum" id="qSum"></p>
       <button class="btn fill" id="qBtn" type="button" data-en="See quote">견적서 보기</button>
-      <p class="qnote" id="qNote" data-en="Prices are for 50 or more and include VAT. For fewer than 50, please email us.">50개 이상 주문 단가이며 부가세가 포함돼 있어요. 50개 미만은 메일로 문의해 주세요.</p>
+      <p class="qnote" id="qNote" data-en="Prices are for 50 or more and include VAT<br>For fewer than 50, please email us">50개 이상 주문 단가이며 부가세가 포함돼 있어요<br>50개 미만은 메일로 문의해 주세요</p>
     </div>
   </div>
 </section>
@@ -297,7 +304,7 @@
     <button class="btn sm" id="mCopyBody" type="button" data-en="Copy message">내용 복사</button>
     <p class="mlab" data-en="Open with">바로 열기</p>
     <div class="mailrow"><a class="btn fill sm" id="mGmail" href="#" target="_blank" rel="noopener">Gmail</a><a class="btn sm" id="mApp" href="#" data-en="Mail app">메일 앱</a></div>
-    <p class="qnote" data-en="Using another mail service? Copy the address and message above.">네이버 메일이나 업무용 메일을 쓰시면 주소와 내용을 복사해 붙여 넣어 주세요.</p>
+    <p class="qnote" data-en="Using another mail service? Copy the address and message above">네이버 메일이나 업무용 메일을 쓰시면 주소와 내용을 복사해 붙여 넣어 주세요</p>
   </div>
 </div>
 <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="사진 크게 보기">
@@ -359,7 +366,7 @@ const publics = ["서*식물원","국립정*문화원","서*포시교육지원�
   "오*시정신건강복지센터","고*군농업기술센터","수*시학교밖청소년지원센터","은*구청","북한산 산성탐방지*센터","인제 생태여*센터","성*구보건소",
   "용*시중앙도서관","홍*2동주민센터","문*활력소","사회적협동조합 자*르떼"];
 /* 해외 고객: 나라만 표기. 아래 COUNTRY 에 있는 코드만 쓸 수 있어요 */
-const overseas = ["us","jp","sg","hk","tw","cn","th","in","gb","de","fr","it","ru"];
+const overseas = ["kr","us","jp","sg","hk","tw","cn","th","in","gb","de","fr","it","ru"];
 const ROWS = 4;   /* 흐르는 줄 수 */
 
 /* 인스타그램 자동 연결(Behold 무료 위젯)
@@ -401,8 +408,8 @@ const mailText = () => {
   const ko = lang !== 'en';
   const subject = ko ? '[마음화분 단체 주문 문의]' : '[emotipot group order]';
   const body = ko
-    ? '안녕하세요, 마음화분 단체 주문을 문의드립니다.\n\n1. 학교·기관 이름:\n2. 수량:\n3. 받고 싶은 날짜:\n4. 담당자 이름과 연락처:\n5. 필요한 서류 (세금계산서 / 사업자등록증 / 통장사본):\n\n감사합니다.'
-    : 'Hello, I would like to ask about a group order.\n\n1. School or organization:\n2. Quantity:\n3. Date needed:\n4. Contact name and phone:\n5. Documents needed (tax invoice / business registration / bank account copy):\n\nThank you.';
+    ? '안녕하세요, 마음화분 단체 주문을 문의드립니다.\n\n1. 학교·기관 이름:\n2. 수량:\n3. 받고 싶은 날짜:\n4. 담당자 이름과 연락처:\n5. 필요한 서류 (세금계산서 / 사업자등록증 / 통장사본):\n\n감사합니다'
+    : 'Hello, I would like to ask about a group order.\n\n1. School or organization:\n2. Quantity:\n3. Date needed:\n4. Contact name and phone:\n5. Documents needed (tax invoice / business registration / bank account copy):\n\nThank you';
   return {subject, body};
 };
 document.getElementById('addrText').textContent = EMAIL;
@@ -427,6 +434,7 @@ const FLAGS = {
   de:'<svg viewBox="0 0 24 16" aria-label="Germany"><rect width="24" height="5.34" fill="#000"/><rect y="5.33" width="24" height="5.34" fill="#DD0000"/><rect y="10.66" width="24" height="5.34" fill="#FFCE00"/></svg>',
   fr:'<svg viewBox="0 0 24 16" aria-label="France"><rect width="8" height="16" fill="#0055A4"/><rect x="8" width="8" height="16" fill="#fff"/><rect x="16" width="8" height="16" fill="#EF4135"/></svg>',
   gb:'<svg viewBox="0 0 24 16" aria-label="UK"><rect width="24" height="16" fill="#012169"/><path d="M0 0L24 16M24 0L0 16" stroke="#fff" stroke-width="3"/><path d="M0 0L24 16M24 0L0 16" stroke="#C8102E" stroke-width="1.2"/><path d="M12 0V16M0 8H24" stroke="#fff" stroke-width="4.4"/><path d="M12 0V16M0 8H24" stroke="#C8102E" stroke-width="2.4"/></svg>',
+  kr:'<svg viewBox="0 0 24 16" aria-label="Korea"><rect width="24" height="16" fill="#fff"/><g transform="rotate(33.69 12 8)"><circle cx="12" cy="8" r="4" fill="#CD2E3A"/><path d="M8 8a4 4 0 0 0 8 0z" fill="#0047A0"/><circle cx="10" cy="8" r="2" fill="#CD2E3A"/><circle cx="14" cy="8" r="2" fill="#0047A0"/></g><g transform="translate(6.6 4.4) rotate(-56.31)" fill="#000"><rect x="-1.6" y="-1.3" width="3.2" height="0.6"/><rect x="-1.6" y="-0.3" width="3.2" height="0.6"/><rect x="-1.6" y="0.7" width="3.2" height="0.6"/></g><g transform="translate(17.4 11.6) rotate(-56.31)" fill="#000"><rect x="-1.6" y="-1.3" width="1.35" height="0.6"/><rect x="0.25" y="-1.3" width="1.35" height="0.6"/><rect x="-1.6" y="-0.3" width="1.35" height="0.6"/><rect x="0.25" y="-0.3" width="1.35" height="0.6"/><rect x="-1.6" y="0.7" width="1.35" height="0.6"/><rect x="0.25" y="0.7" width="1.35" height="0.6"/></g><g transform="translate(17.4 4.4) rotate(56.31)" fill="#000"><rect x="-1.6" y="-1.3" width="1.35" height="0.6"/><rect x="0.25" y="-1.3" width="1.35" height="0.6"/><rect x="-1.6" y="-0.3" width="3.2" height="0.6"/><rect x="-1.6" y="0.7" width="1.35" height="0.6"/><rect x="0.25" y="0.7" width="1.35" height="0.6"/></g><g transform="translate(6.6 11.6) rotate(56.31)" fill="#000"><rect x="-1.6" y="-1.3" width="3.2" height="0.6"/><rect x="-1.6" y="-0.3" width="1.35" height="0.6"/><rect x="0.25" y="-0.3" width="1.35" height="0.6"/><rect x="-1.6" y="0.7" width="3.2" height="0.6"/></g></svg>',
   jp:'<svg viewBox="0 0 24 16" aria-label="Japan"><rect width="24" height="16" fill="#fff"/><circle cx="12" cy="8" r="4.6" fill="#BC002D"/></svg>',
   cn:'<svg viewBox="0 0 24 16" aria-label="China"><rect width="24" height="16" fill="#DE2910"/><polygon points="4.8,1.8 5.6,4.2 8.1,4.2 6.1,5.7 6.8,8.1 4.8,6.6 2.8,8.1 3.5,5.7 1.5,4.2 4,4.2" fill="#FFDE00"/><g fill="#FFDE00"><circle cx="9.6" cy="1.8" r=".6"/><circle cx="11" cy="3.4" r=".6"/><circle cx="11" cy="5.6" r=".6"/><circle cx="9.6" cy="7.2" r=".6"/></g></svg>',
   tw:'<svg viewBox="0 0 24 16" aria-label="Taiwan"><rect width="24" height="16" fill="#FE0000"/><rect width="12" height="8" fill="#000095"/><circle cx="6" cy="4" r="2.3" fill="#fff"/><circle cx="6" cy="4" r="1.5" fill="#000095"/><circle cx="6" cy="4" r="1.2" fill="#fff"/></svg>',
@@ -437,7 +445,7 @@ const FLAGS = {
   th:'<svg viewBox="0 0 24 16" aria-label="Thailand"><rect width="24" height="16" fill="#A51931"/><rect y="2.7" width="24" height="10.6" fill="#fff"/><rect y="5.3" width="24" height="5.4" fill="#2D2A4A"/></svg>',
   hk:'<svg viewBox="0 0 24 16" aria-label="Hong Kong"><rect width="24" height="16" fill="#DE2910"/><circle cx="12" cy="8" r="3.4" fill="#fff"/><circle cx="12" cy="8" r="1.2" fill="#DE2910"/></svg>'
 };
-const COUNTRY = {sg:['싱가포르','Singapore'], it:['이탈리아','Italy'], th:['태국','Thailand'], hk:['홍콩','Hong Kong'], us:['미국','USA'], de:['독일','Germany'], fr:['프랑스','France'], gb:['영국','UK'], jp:['일본','Japan'], cn:['중국','China'], tw:['대만','Taiwan'], ru:['러시아','Russia'], in:['인도','India']};
+const COUNTRY = {kr:['대한민국','Korea'], sg:['싱가포르','Singapore'], it:['이탈리아','Italy'], th:['태국','Thailand'], hk:['홍콩','Hong Kong'], us:['미국','USA'], de:['독일','Germany'], fr:['프랑스','France'], gb:['영국','UK'], jp:['일본','Japan'], cn:['중국','China'], tw:['대만','Taiwan'], ru:['러시아','Russia'], in:['인도','India']};
 const renderOverseas = () => {
   const one = overseas.map(c => `<span>${FLAGS[c] || ''}${esc(COUNTRY[c][lang === 'en' ? 1 : 0])}</span>`).join('');
   const set = one.repeat(2);
@@ -446,8 +454,8 @@ const renderOverseas = () => {
 };
 renderOverseas();
 const clientLead = () => lang === 'en'
-  ? 'Thank you for your support.'
-  : '보내주신 성원에 감사드립니다.';
+  ? 'Thank you for your support'
+  : '성원에 감사드립니다';
 
 
 /* 메일 쓰기 창: 메일 앱이 없는 PC에서도 쓸 수 있게 Gmail·복사도 함께 보여 줌 */
@@ -594,7 +602,7 @@ const saveFile = async f => {
   const a = document.createElement('a'), u = URL.createObjectURL(f);
   a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000);
-  if(IN_APP) alert('저장이 안 되면 화면 위쪽 메뉴(⋮)에서 다른 브라우저로 연 뒤 다시 눌러 주세요.');
+  if(IN_APP) alert('저장이 안 되면 화면 위쪽 메뉴(⋮)에서 다른 브라우저로 연 뒤 다시 눌러 주세요');
 };
 document.getElementById('qClose').addEventListener('click', () => document.getElementById('qModal').classList.remove('on'));
 document.getElementById('qModal').addEventListener('click', e => { if(e.target.id === 'qModal') e.currentTarget.classList.remove('on'); });
@@ -604,7 +612,7 @@ document.getElementById('qDown').addEventListener('click', async e => {
   try {
     await saveFile(await quotePdf());
   } catch(err) {
-    alert('PDF를 만들지 못했어요. 잠시 뒤 다시 눌러 주세요.');
+    alert('PDF를 만들지 못했어요\n잠시 뒤 다시 눌러 주세요');
   }
   btn.disabled = false; btn.textContent = label;
 });
