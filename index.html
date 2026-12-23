@@ -127,6 +127,11 @@
   .mhead b{font-size:20px}
   .mlab{color:var(--soft);font-size:14px;margin:16px 0 6px}
   .mbox textarea{width:100%;padding:12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:14px;line-height:1.6;resize:none;margin-bottom:8px;box-sizing:border-box}
+  .imgsave{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.82);display:none;flex-direction:column;align-items:center;gap:12px;padding:20px;overflow:auto}
+  .imgsave.on{display:flex}
+  .imgsave p{color:#fff;font-weight:700;font-size:16px;text-align:center}
+  .imgsave img{width:100%;max-width:560px;height:auto;background:#fff;border-radius:6px;-webkit-touch-callout:default}
+  .imgsave .btn{background:#fff}
   .qbar{display:flex;gap:10px;justify-content:flex-end;margin-bottom:12px;flex-wrap:wrap}
   .qscroll{overflow:hidden}
   .qscroll .qs{transform-origin:top left}
@@ -290,10 +295,12 @@
   </div>
 </footer>
 
+<div class="imgsave" id="imgSave" role="dialog" aria-modal="true"><p>견적서 사진을 길게 눌러 저장해 주세요</p><img id="imgSaveImg" alt="견적서"><button class="btn" id="imgSaveClose" type="button">닫기</button></div>
 <div class="qmodal" id="qModal" role="dialog" aria-modal="true" aria-label="견적서">
   <div class="qbox">
     <div class="qbar">
       <button class="btn fill" id="qDown" type="button">PDF 내려받기</button>
+      <button class="btn fill" id="qImg" type="button">이미지로 저장</button>
       <button class="btn" id="qClose" type="button">닫기</button>
     </div>
     <div class="qscroll"><div class="qs" id="quoteSheet"></div></div>
@@ -549,7 +556,7 @@ const fitQuote = () => {
 addEventListener('resize', () => { if(document.getElementById('qModal').classList.contains('on')) fitQuote(); });
 let qFile = '마음화분_견적서.pdf';
 /* 견적서 화면을 그대로 그려 PDF 한 장으로 만들기 (외부 라이브러리 없음) */
-const quotePdf = async () => {
+const quoteCanvas = async () => {
   const sh = document.getElementById('quoteSheet'), W = 794, H = 1123, Z = 2.5;
   const base = sh.getBoundingClientRect(), k = base.width / W;
   const box = r => [(r.left - base.left) / k, (r.top - base.top) / k, r.width / k, r.height / k];
@@ -583,6 +590,10 @@ const quotePdf = async () => {
       lines.forEach(l => c.fillText(l.t, l.x, l.y + (up ? l.h * up / (up + dn) : l.h * .8)));
     });
   });
+  return cv;
+};
+const quotePdf = async () => {
+  const cv = await quoteCanvas();
   const jpg = new Uint8Array(await (await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .95))).arrayBuffer());
   const draw = 'q 595.28 0 0 841.89 0 0 cm /I Do Q', parts = [], off = []; let len = 0;
   const put = d => { const u = typeof d === 'string' ? new TextEncoder().encode(d) : d; parts.push(u); len += u.length; };
@@ -607,7 +618,7 @@ const saveFile = async f => {
   const a = document.createElement('a'), u = URL.createObjectURL(f);
   a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(u), 60000);
-  if(IN_APP) alert('저장이 안 되면 화면 위쪽 메뉴(⋮)에서 다른 브라우저로 연 뒤 다시 눌러 주세요');
+  if(IN_APP) alert('이 앱 안에서는 PDF 저장이 막힐 수 있어요\n[이미지로 저장]을 누르면 사진첩에 저장할 수 있어요');
 };
 document.getElementById('qClose').addEventListener('click', () => document.getElementById('qModal').classList.remove('on'));
 document.getElementById('qModal').addEventListener('click', e => { if(e.target.id === 'qModal') e.currentTarget.classList.remove('on'); });
@@ -621,6 +632,34 @@ document.getElementById('qDown').addEventListener('click', async e => {
   }
   btn.disabled = false; btn.textContent = label;
 });
+
+/* 이미지로 저장: 공유 창이 되면 사진첩에 저장, 안 되면 사진을 띄워 길게 눌러 저장 */
+document.getElementById('qImg').addEventListener('click', async e => {
+  const btn = e.currentTarget, label = btn.textContent;
+  btn.disabled = true; btn.textContent = '만드는 중…';
+  try {
+    const cv = await quoteCanvas();
+    const blob = await new Promise(ok => cv.toBlob(ok, 'image/jpeg', .92));
+    const f = new File([blob], qFile.replace(/\.pdf$/i, '').replace(/[\\/:*?"<>|]/g, '_') + '.jpg', {type:'image/jpeg'});
+    let done = false;
+    if(navigator.canShare && navigator.canShare({files:[f]})){
+      try { await navigator.share({files:[f]}); done = true; } catch(err) { if(err.name === 'AbortError') done = true; }
+    }
+    if(!done && !IN_APP && !/Android|iPhone|iPad/i.test(navigator.userAgent)){
+      const a = document.createElement('a'), u = URL.createObjectURL(f);
+      a.href = u; a.download = f.name; document.body.append(a); a.click(); a.remove();
+      setTimeout(() => URL.revokeObjectURL(u), 60000); done = true;
+    }
+    if(!done){
+      document.getElementById('imgSaveImg').src = cv.toDataURL('image/jpeg', .92);
+      document.getElementById('imgSave').classList.add('on');
+    }
+  } catch(err) {
+    alert('이미지를 만들지 못했어요\n잠시 뒤 다시 눌러 주세요');
+  }
+  btn.disabled = false; btn.textContent = label;
+});
+document.getElementById('imgSaveClose').addEventListener('click', () => document.getElementById('imgSave').classList.remove('on'));
 
 /* 한/영 전환 */
 const tr = [...document.querySelectorAll('[data-en]')];
