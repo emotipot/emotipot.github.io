@@ -106,6 +106,7 @@
   .quote label{display:block;font-size:14px;color:var(--soft);margin:10px 0 4px}
   .quote input{width:100%;padding:11px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff}
   .qrow{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media (max-width:560px){.qrow{grid-template-columns:1fr;gap:0}}
   .qunit{display:flex;align-items:center;border:1px solid var(--line);border-radius:10px;background:#fff;padding-right:12px}
   .qunit:focus-within{border-color:var(--green)}
   .quote .qunit input{flex:1;width:auto;min-width:0;border:0;background:transparent;outline:0;-moz-appearance:textfield;appearance:textfield}
@@ -267,7 +268,7 @@
       </div>
       <p class="qsum" id="qSum"></p>
       <button class="btn fill" id="qBtn" type="button" data-en="See quote">견적서 보기</button>
-      <p class="qnote" id="qNote" data-en="Prices are for 50 or more and include VAT<br>For fewer than 50, please email us">50개 이상 주문 단가이며 부가세가 포함돼 있어요<br>50개 미만은 메일로 문의해 주세요</p>
+      <p class="qnote" id="qNote" data-en="Orders of 50 or more (VAT included)<br>For fewer than 50, please email us">50개 이상 주문(부가세 포함)<br>50개 미만은 메일로 문의해 주세요</p>
     </div>
   </div>
 </section>
